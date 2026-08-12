@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { createRadialGlowTexture } from "./createRadialGlowTexture.js";
 
-const LASER_COLOR = 0x25cfff;
+const LASER_COLOR = 0x04dbe9;
 
 export function createLaserBeam() {
   const group = new THREE.Group();

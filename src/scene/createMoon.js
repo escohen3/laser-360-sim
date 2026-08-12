@@ -1,25 +1,32 @@
 import * as THREE from "three";
+import { EARTH_RADIUS } from "./createEarth.js";
 
-const ORBIT_RADIUS = 13;
-const ORBIT_INCLINATION = THREE.MathUtils.degToRad(61);
+// Mean physical dimensions, expressed relative to the scene's Earth radius.
+const MOON_TO_EARTH_RADIUS_RATIO = 1737.4 / 6371;
+const EARTH_MOON_DISTANCE_IN_EARTH_RADII = 384400 / 6371;
+export const MOON_RADIUS = EARTH_RADIUS * MOON_TO_EARTH_RADIUS_RATIO;
+export const MOON_ORBIT_RADIUS =
+  EARTH_RADIUS * EARTH_MOON_DISTANCE_IN_EARTH_RADII;
+const MOON_START_DIRECTION = new THREE.Vector3(-0.34, 0.1, -1).normalize();
+const MOON_ORBIT_AXIS = new THREE.Vector3(0, 1, 0);
 const ORBIT_SPEED = 0.08;
-const ORBIT_START_ANGLE = 2.03;
 
 export function createMoon() {
-  const texture = new THREE.TextureLoader().load(
-    "/images/2k_moon.jpg"
-  );
+  const texture = new THREE.TextureLoader().load("/images/2k_moon.jpg");
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 8;
-
+  const schematicMaterial = new THREE.MeshBasicMaterial({
+    color: 0x04dbe9,
+    toneMapped: false,
+  });
+  const renderedMaterial = new THREE.MeshStandardMaterial({
+    map: texture,
+    roughness: 0.92,
+  });
   const moon = new THREE.Mesh(
-    new THREE.SphereGeometry(0.42, 64, 64),
-    new THREE.MeshStandardMaterial({
-      map: texture,
-      roughness: 0.92,
-      metalness: 0,
-    })
+    new THREE.SphereGeometry(MOON_RADIUS, 64, 64),
+    schematicMaterial
   );
+  moon.userData = { schematicMaterial, renderedMaterial };
 
   moon.position.set(-5.8, 2.8, -10);
   moon.rotation.set(
@@ -32,21 +39,11 @@ export function createMoon() {
 }
 
 export function updateMoonOrbit(moon, earth, elapsed, delta) {
-  const angle =
-    ORBIT_START_ANGLE + elapsed * ORBIT_SPEED;
-  const horizontalDistance =
-    Math.sin(angle) *
-    ORBIT_RADIUS *
-    Math.cos(ORBIT_INCLINATION);
-
-  moon.position.set(
-    earth.position.x + Math.cos(angle) * ORBIT_RADIUS,
-    earth.position.y +
-      Math.sin(angle) *
-        ORBIT_RADIUS *
-        Math.sin(ORBIT_INCLINATION),
-    earth.position.z - horizontalDistance
-  );
+  moon.position
+    .copy(MOON_START_DIRECTION)
+    .applyAxisAngle(MOON_ORBIT_AXIS, elapsed * ORBIT_SPEED)
+    .multiplyScalar(MOON_ORBIT_RADIUS)
+    .add(earth.position);
 
   moon.rotation.y += delta * 0.012;
 }
